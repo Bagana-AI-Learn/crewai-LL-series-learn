@@ -4,7 +4,9 @@ Demonstrates precise control with direct LLM orchestration.
 """
 
 import time
+import os
 from typing import Dict, Any
+from dotenv import load_dotenv
 from crewai.flow import Flow, start, listen, router
 from crewai import LLM
 try:
@@ -12,13 +14,31 @@ try:
 except ImportError:
     from state import Lesson1State, GuideOutline, ReviewResult
 
+# Load environment variables (override=True to override system env vars)
+load_dotenv(override=True)
+
 
 class FlowOnlyDemo(Flow[Lesson1State]):
     """Flow-only implementation showing structured LLM orchestration."""
     
     def __init__(self, topic: str, audience: str):
         self.performance_metrics: Dict[str, float] = {}
-        self.llm = LLM(model="gpt-4o", temperature=0.0)
+        # Load model, base_url, api_key, and temperature from environment variables
+        model = os.getenv("OPENAI_MODEL", "gpt-4o")
+        if model and "gpt-4.0-mini" in model:
+            model = model.replace("gpt-4.0-mini", "gpt-4o-mini")
+        base_url = os.getenv("OPENAI_BASE_URL", None)
+        api_key = os.getenv("OPENAI_API_KEY", None)
+        temperature = float(os.getenv("DEMO_TEMPERATURE", "0.0"))
+        
+        # Configure LLM with base_url and api_key for OpenRouter support
+        llm_kwargs = {"model": model, "temperature": temperature}
+        if base_url:
+            llm_kwargs["base_url"] = base_url
+        if api_key:
+            llm_kwargs["api_key"] = api_key
+        
+        self.llm = LLM(**llm_kwargs)
         self.topic = topic
         self.audience = audience
         initial_state = Lesson1State(topic=topic, audience=audience)
