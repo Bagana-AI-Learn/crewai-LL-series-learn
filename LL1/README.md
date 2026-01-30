@@ -212,15 +212,48 @@ pip install -r requirements.txt
 cp env.example .env
 ```
 
-2. Add your OpenAI API key to `.env`:
+2. **OpenAI (default)** – Add your API key to `.env`:
 ```
 OPENAI_API_KEY=your_api_key_here
+OPENAI_MODEL=gpt-4o
+```
+
+3. **OpenRouter (optional)** – To use OpenRouter instead, set in `.env`:
+```
+OPENAI_API_KEY=sk-or-v1-...          # Your OpenRouter API key
+OPENAI_BASE_URL=https://openrouter.ai/api/v1
+OPENAI_MODEL=openai/gpt-4o-mini      # or openai/gpt-3.5-turbo, etc.
+```
+
+**Model naming (OpenRouter):** Use `openai/gpt-4o-mini` (letter **o**), not `gpt-4.0-mini` (number 0). The code auto-corrects this typo. See [OPENROUTER_FIX.md](OPENROUTER_FIX.md) and [MODEL_FIX_ID.md](MODEL_FIX_ID.md) for details.
+
+### Test OpenRouter (optional)
+
+Verify OpenRouter config before running the demo:
+
+```bash
+cd LL1
+python test_openrouter.py
+```
+
+To test a different model without changing `.env`:
+
+```powershell
+# Windows PowerShell
+$env:OPENROUTER_TEST_MODEL="openai/gpt-4o-mini"
+python test_openrouter.py
 ```
 
 ### Running the Demo
 
 #### Option 1: Run All Approaches (Recommended)
 ```bash
+python run_demo.py
+```
+
+**Windows (Unicode/emoji):** If you see `UnicodeEncodeError` with emoji, run with UTF-8:
+```powershell
+$env:PYTHONIOENCODING="utf-8"
 python run_demo.py
 ```
 
@@ -353,14 +386,16 @@ LL1/
 │   ├── performance/        # Performance tests
 │   └── test-results.md     # Test execution log and status
 ├── artifacts/              # Generated output files
-│   ├── README.md           # Artifacts documentation
 │   ├── crew_only_output.md # Crew-only demo output
 │   ├── flow_only_output.md # Flow-only demo output
 │   ├── hybrid_flow_output.md # Hybrid demo output
 │   └── ll1_demo_results_*.json # Complete demo results
 ├── run_demo.py             # Command-line demo runner
+├── test_openrouter.py      # OpenRouter config test script
 ├── requirements.txt        # Dependencies
 ├── env.example             # Environment template
+├── OPENROUTER_FIX.md       # OpenRouter setup notes
+├── MODEL_FIX_ID.md         # Model ID (e.g. gpt-4o-mini) notes
 └── README.md               # This file
 ```
 
@@ -413,17 +448,30 @@ def your_custom_step(self, state):
 
 1. **API Key Not Set**
    - Ensure `OPENAI_API_KEY` is set in `.env`
-   - Verify the key has sufficient credits
+   - For OpenRouter, use your key from https://openrouter.ai/keys
+   - Verify the key has sufficient credits (OpenRouter: https://openrouter.ai/settings/credits)
 
-2. **Import Errors**
+2. **OpenRouter Error 402 (Insufficient credits)**
+   - Add credits at https://openrouter.ai/settings/credits, or
+   - Use a smaller model in `.env`, e.g. `OPENAI_MODEL=openai/gpt-3.5-turbo`
+
+3. **OpenRouter "not a valid model ID" / LLM Failed**
+   - Use correct model IDs: `openai/gpt-4o-mini` (letter **o**), not `gpt-4.0-mini` (number 0)
+   - For OpenRouter, do not prefix with `openrouter/` in `.env`; the code adds it when needed
+   - Check available models: https://openrouter.ai/models
+
+4. **Windows UnicodeEncodeError (emoji/codec)**
+   - Run with UTF-8: `$env:PYTHONIOENCODING="utf-8"; python run_demo.py`
+
+5. **Import Errors**
    - Install dependencies: `pip install -r requirements.txt`
    - Check Python version compatibility
 
-3. **Timeout Issues**
+6. **Timeout Issues**
    - Increase timeout values in LLM calls
    - Check network connectivity
 
-4. **Memory Issues**
+7. **Memory Issues**
    - Reduce batch sizes
    - Clear state between runs
 

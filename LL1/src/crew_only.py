@@ -4,12 +4,17 @@ Demonstrates autonomous agents with minimal structure.
 """
 
 import time
+import os
 from typing import Dict, Any
-from crewai import Agent, Task, Crew, Process
+from dotenv import load_dotenv
+from crewai import Agent, Task, Crew, Process, LLM
 try:
     from .state import Lesson1State, GuideOutline, ReviewResult
 except ImportError:
     from state import Lesson1State, GuideOutline, ReviewResult
+
+# Load environment variables (override=True to override system env vars)
+load_dotenv(override=True)
 
 
 class CrewOnlyDemo:
@@ -18,6 +23,22 @@ class CrewOnlyDemo:
     def __init__(self, topic: str, audience: str):
         self.state = Lesson1State(topic=topic, audience=audience)
         self.performance_metrics: Dict[str, float] = {}
+        
+        # Configure LLM for OpenRouter support
+        model = os.getenv("OPENAI_MODEL", "gpt-4o")
+        if model and "gpt-4.0-mini" in model:
+            model = model.replace("gpt-4.0-mini", "gpt-4o-mini")
+        base_url = os.getenv("OPENAI_BASE_URL", None)
+        api_key = os.getenv("OPENAI_API_KEY", None)
+        temperature = float(os.getenv("DEMO_TEMPERATURE", "0.7"))
+        
+        llm_kwargs = {"model": model, "temperature": temperature}
+        if base_url:
+            llm_kwargs["base_url"] = base_url
+        if api_key:
+            llm_kwargs["api_key"] = api_key
+        
+        self.shared_llm = LLM(**llm_kwargs)
     
     def run_demo(self) -> Lesson1State:
         """Execute the crew-only demo workflow."""
@@ -66,7 +87,8 @@ class CrewOnlyDemo:
             technical concepts into clear, actionable content. You have a conversational 
             writing style and always include practical examples.""",
             verbose=True,
-            allow_delegation=False
+            allow_delegation=False,
+            llm=self.shared_llm
         )
         
         self.reviewer = Agent(
@@ -77,7 +99,8 @@ class CrewOnlyDemo:
             You are thorough, detail-oriented, and always prioritize risk mitigation. 
             You provide specific, actionable feedback for improvement.""",
             verbose=True,
-            allow_delegation=False
+            allow_delegation=False,
+            llm=self.shared_llm
         )
         
         print("✅ Agents created successfully")

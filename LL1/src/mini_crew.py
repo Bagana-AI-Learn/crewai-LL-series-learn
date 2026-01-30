@@ -4,13 +4,18 @@ Provides targeted collaboration for complex reasoning tasks.
 """
 
 import time
+import os
 from typing import Tuple, Dict, Any, Optional
+from dotenv import load_dotenv
 from crewai import Agent, Task, Crew, Process
 from crewai import LLM
 try:
     from .state import Lesson1State, GuideOutline, ReviewResult
 except ImportError:
     from state import Lesson1State, GuideOutline, ReviewResult
+
+# Load environment variables (override=True to override system env vars)
+load_dotenv(override=True)
 
 
 def run_writer_reviewer_crew(topic: str, outline: str, audience: str) -> Tuple[str, str, str]:
@@ -28,7 +33,23 @@ def run_writer_reviewer_crew(topic: str, outline: str, audience: str) -> Tuple[s
     print("🤝 Starting mini crew collaboration...")
     start_time = time.time()
     
-    # Create specialized agents
+    # Configure LLM for OpenRouter support
+    model = os.getenv("OPENAI_MODEL", "gpt-4o")
+    if model and "gpt-4.0-mini" in model:
+        model = model.replace("gpt-4.0-mini", "gpt-4o-mini")
+    base_url = os.getenv("OPENAI_BASE_URL", None)
+    api_key = os.getenv("OPENAI_API_KEY", None)
+    temperature = float(os.getenv("DEMO_TEMPERATURE", "0.7"))
+    
+    llm_kwargs = {"model": model, "temperature": temperature}
+    if base_url:
+        llm_kwargs["base_url"] = base_url
+    if api_key:
+        llm_kwargs["api_key"] = api_key
+    
+    shared_llm = LLM(**llm_kwargs)
+    
+    # Create specialized agents with shared LLM configuration
     writer = Agent(
         role="Technical Writer",
         goal="Create comprehensive, accurate technical content that educates and engages the target audience",
@@ -37,7 +58,8 @@ def run_writer_reviewer_crew(topic: str, outline: str, audience: str) -> Tuple[s
         actionable content. You have a conversational writing style and always include practical 
         examples that resonate with your target audience.""",
         verbose=True,
-        allow_delegation=False
+        allow_delegation=False,
+        llm=shared_llm
     )
     
     reviewer = Agent(
@@ -48,7 +70,8 @@ def run_writer_reviewer_crew(topic: str, outline: str, audience: str) -> Tuple[s
         detail-oriented, and always prioritize risk mitigation. You provide specific, actionable 
         feedback for improvement and assess risk levels accurately.""",
         verbose=True,
-        allow_delegation=False
+        allow_delegation=False,
+        llm=shared_llm
     )
     
     # Create focused tasks

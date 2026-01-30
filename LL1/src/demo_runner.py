@@ -271,8 +271,8 @@ def main():
     import os
     from dotenv import load_dotenv
     
-    # Load environment variables
-    load_dotenv()
+    # Load environment variables (override=True to override system env vars)
+    load_dotenv(override=True)
     
     # Get configuration from environment
     topic = os.getenv("DEMO_TOPIC", "API Gateway Security Best Practices")
